@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NIDS — Hybrid Security Framework</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+:root{
+  --green:#00ff41;--gdim:#00cc33;--gdark:#003311;
+  --red:#ff2233;--amber:#ffaa00;--blue:#00aaff;--purple:#aa44ff;--teal:#00ffcc;
+  --bg:#000;--bg2:#050f05;--bg3:#070d07;
+  --border:#00ff4128;--brite:#00ff4160;
+  --text:#00ff41;--tdim:#00aa2a;--tmut:#006614;
+  --mono:'Share Tech Mono',monospace;--disp:'Orbitron',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:12px;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,.012) 2px,rgba(0,255,65,.012) 4px);pointer-events:none;z-index:9999;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes slide{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--brite);background:var(--bg2);}
+.logo{font-family:var(--disp);font-size:14px;font-weight:900;letter-spacing:3px;color:var(--green);text-shadow:0 0 16px var(--green);}
+.logo em{color:var(--red);font-style:normal;}
+.hdr-right{display:flex;gap:16px;align-items:center;font-size:9px;color:var(--tdim);letter-spacing:1px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.2s infinite;display:inline-block;margin-right:4px;}
+
+/* Stats strip */
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border-bottom:1px solid var(--border);}
+.sb{background:var(--bg2);padding:8px 10px;position:relative;}
+.sb::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--green);opacity:.35;}
+.sb.r::before{background:var(--red);}
+.sb.a::before{background:var(--amber);}
+.sb.b::before{background:var(--blue);}
+.sb.p::before{background:var(--purple);}
+.sb.t::before{background:var(--teal);}
+.sl{font-size:7px;letter-spacing:2px;color:var(--tmut);text-transform:uppercase;margin-bottom:2px;}
+.sv{font-family:var(--disp);font-size:17px;font-weight:700;color:var(--green);line-height:1;}
+.sb.r .sv{color:var(--red);}
+.sb.a .sv{color:var(--amber);}
+.sb.b .sv{color:var(--blue);}
+.sb.p .sv{color:var(--purple);}
+.sb.t .sv{color:var(--teal);}
+.ss{font-size:7px;color:var(--tmut);margin-top:2px;}
+
+/* Layout */
+.g1{display:grid;grid-template-columns:1fr 1fr 1fr 220px;gap:1px;background:var(--border);}
+.g2{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1px;background:var(--border);}
+.g3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:1px;background:var(--border);}
+.g4{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);}
+.panel{background:var(--bg2);padding:10px;}
+.ptitle{font-size:7px;letter-spacing:2px;color:var(--tmut);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.ptitle::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Model comparison table */
+.mtable{width:100%;border-collapse:collapse;font-size:9px;}
+.mtable th{color:var(--tmut);letter-spacing:1px;font-size:7px;padding:3px 6px;border-bottom:1px solid var(--border);text-align:left;}
+.mtable td{padding:4px 6px;border-bottom:1px solid rgba(0,255,65,.06);}
+.mtable tr:hover td{background:rgba(0,255,65,.03);}
+.acc-bar{height:3px;background:var(--green);margin-top:2px;transition:width .8s;}
+
+/* Enc boxes */
+.enc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.enc-box{border:1px solid var(--border);padding:8px;border-radius:2px;}
+.enc-box.sb2{border-color:rgba(0,170,255,.35);}
+.enc-box.ab2{border-color:rgba(170,68,255,.35);}
+.enc-title{font-size:7px;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;}
+.enc-box.sb2 .enc-title{color:var(--blue);}
+.enc-box.ab2 .enc-title{color:var(--purple);}
+.enc-lvl{font-family:var(--disp);font-size:13px;font-weight:700;line-height:1.2;}
+.enc-box.sb2 .enc-lvl{color:var(--blue);}
+.enc-box.ab2 .enc-lvl{color:var(--purple);}
+.enc-det{font-size:8px;color:var(--tmut);margin-top:3px;}
+.lvl-bar{display:flex;gap:2px;margin-top:4px;}
+.lseg{flex:1;height:3px;border-radius:1px;opacity:.25;transition:opacity .4s,box-shadow .4s;}
+.lseg.on{opacity:1;}
+.ls128{background:var(--blue);}.ls128.on{box-shadow:0 0 6px var(--blue);}
+.ls192{background:var(--amber);}.ls192.on{box-shadow:0 0 6px var(--amber);}
+.ls256{background:var(--red);}.ls256.on{box-shadow:0 0 6px var(--red);}
+
+/* Hybrid score gauge */
+.gauge-wrap{position:relative;text-align:center;margin:4px 0;}
+.gauge-val{font-family:var(--disp);font-size:22px;font-weight:700;line-height:1;}
+.gauge-bar{height:5px;background:var(--gdark);border:1px solid var(--border);border-radius:2px;overflow:hidden;margin:4px 0;}
+.gauge-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width .6s;}
+.gauge-labels{display:flex;justify-content:space-between;font-size:7px;color:var(--tmut);}
+
+/* Side col */
+.sidecol{display:flex;flex-direction:column;gap:1px;background:var(--border);}
+.sidepanel{background:var(--bg3);padding:10px;flex:1;}
+
+/* Alert */
+.alert-item{display:grid;grid-template-columns:55px 60px 50px 55px 55px 1fr;gap:4px;padding:3px 5px;border-left:2px solid var(--red);margin-bottom:2px;background:rgba(255,34,51,.04);font-size:9px;animation:slide .3s ease;}
+.at{color:var(--tmut);}
+.atag{color:var(--red);letter-spacing:1px;font-weight:bold;}
+.aprob{color:var(--amber);}
+.aenc{font-family:var(--disp);font-size:7px;}
+.aenc.l128{color:var(--blue);}.aenc.l192{color:var(--amber);}.aenc.l256{color:var(--red);}
+
+/* Packet feed */
+.pkt-feed{max-height:160px;overflow-y:auto;}
+.pkt-feed::-webkit-scrollbar{width:2px;}
+.pkt-feed::-webkit-scrollbar-thumb{background:var(--gdim);}
+.pkt{font-size:8px;padding:2px 0;color:var(--tmut);border-bottom:1px solid rgba(0,255,65,.04);animation:slide .15s ease;}
+.pkt.atk{color:var(--red);}
+
+/* Proto rows */
+.prow{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid var(--border);font-size:9px;}
+.pname{color:var(--tdim);letter-spacing:1px;}
+.pcnt{color:var(--green);font-family:var(--disp);font-size:10px;}
+.pbar-w{width:40px;height:3px;background:var(--bg);margin:0 4px;}
+
+/* Enc dist */
+.edrow{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid var(--border);}
+
+.badge{display:inline-block;font-size:7px;padding:1px 4px;border-radius:1px;letter-spacing:1px;}
+.b128{background:rgba(0,170,255,.12);color:var(--blue);border:1px solid rgba(0,170,255,.25);}
+.b192{background:rgba(255,170,0,.12);color:var(--amber);border:1px solid rgba(255,170,0,.25);}
+.b256{background:rgba(255,34,51,.12);color:var(--red);border:1px solid rgba(255,34,51,.25);}
+.bhy{background:rgba(0,255,204,.12);color:var(--teal);border:1px solid rgba(0,255,204,.25);}
+
+#conn{position:fixed;bottom:8px;right:12px;font-size:8px;letter-spacing:2px;color:var(--tmut);z-index:9998;}
+#conn.err{color:var(--red);}
+*{scrollbar-width:thin;scrollbar-color:var(--gdim) var(--bg);}
+canvas{max-height:120px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">N<em>I</em>DS <span style="font-size:9px;letter-spacing:2px;color:var(--tmut)">// RF + SVM + K-MEANS HYBRID | STATIC &amp; ADAPTIVE AES</span></div>
+  <div class="hdr-right">
+    <span><span class="live-dot"></span>LIVE</span>
+    <span id="clock">--:--:--</span>
+  </div>
+</header>
+
+<!-- Stats strip -->
+<div class="strip">
+  <div class="sb"><div class="sl">Total</div><div class="sv" id="s-tot">0</div><div class="ss">packets</div></div>
+  <div class="sb"><div class="sl">Normal</div><div class="sv" id="s-nor">0</div><div class="ss">safe</div></div>
+  <div class="sb r"><div class="sl">Attacks</div><div class="sv" id="s-atk">0</div><div class="ss">detected</div></div>
+  <div class="sb a"><div class="sl">Attack Rate</div><div class="sv" id="s-rate">0%</div><div class="ss">of traffic</div></div>
+  <div class="sb b"><div class="sl">Live Accuracy</div><div class="sv" id="s-acc">0%</div><div class="ss">hybrid model</div></div>
+  <div class="sb p"><div class="sl">Live FPR</div><div class="sv" id="s-fpr">0%</div><div class="ss">false positives</div></div>
+  <div class="sb t"><div class="sl">Key Rotations</div><div class="sv" id="s-rot">0</div><div class="ss">enc changes</div></div>
+</div>
+
+<!-- Row 1: Model scores | Encryption | Model table | Side -->
+<div class="g1">
+
+  <!-- Hybrid anomaly scores chart -->
+  <div class="panel">
+    <div class="ptitle">▸ hybrid anomaly scores — RF(blue) SVM(amber) KMeans(purple) Hybrid(teal)</div>
+    <canvas id="scoreChart"></canvas>
+  </div>
+
+  <!-- Static vs Adaptive -->
+  <div class="panel">
+    <div class="ptitle">▸ encryption — static vs adaptive</div>
+    <div class="enc-grid">
+      <div class="enc-box sb2">
+        <div class="enc-title">static</div>
+        <div class="enc-lvl">AES-128</div>
+        <div class="enc-det">128-bit fixed always</div>
+        <div class="enc-det">Time: <span id="st-t" style="color:var(--blue)">—</span>ms</div>
+        <div class="lvl-bar"><div class="lseg ls128 on"></div><div class="lseg ls192"></div><div class="lseg ls256"></div></div>
+        <div style="font-size:7px;color:var(--tmut);margin-top:3px">Never upgrades — same for all traffic</div>
+      </div>
+      <div class="enc-box ab2">
+        <div class="enc-title">adaptive</div>
+        <div class="enc-lvl" id="adp-lvl">AES-128</div>
+        <div class="enc-det">Score: <span id="adp-score" style="color:var(--amber)">0.00</span> → <span id="adp-badge" class="badge b128">AES-128</span></div>
+        <div class="enc-det">Time: <span id="adp-t" style="color:var(--purple)">—</span>ms</div>
+        <div class="lvl-bar"><div class="lseg ls128" id="seg128"></div><div class="lseg ls192" id="seg192"></div><div class="lseg ls256" id="seg256"></div></div>
+        <div style="font-size:7px;color:var(--tmut);margin-top:3px">&lt;0.30→128 | 0.30–0.70→192 | &gt;0.70→256</div>
+      </div>
+    </div>
+    <div style="margin-top:8px;">
+      <div class="ptitle" style="margin-bottom:4px">▸ enc time — static(blue) adaptive(purple)</div>
+      <canvas id="encTimeChart" style="max-height:70px"></canvas>
+    </div>
+  </div>
+
+  <!-- Model performance table (thesis Table 14) -->
+  <div class="panel">
+    <div class="ptitle">▸ model performance — thesis table 14</div>
+    <table class="mtable">
+      <thead><tr><th>Model</th><th>Accuracy</th><th>FPR</th><th>Time</th><th>Type</th></tr></thead>
+      <tbody id="perf-table">
+        <tr><td colspan="5" style="color:var(--tmut);font-size:8px">Loading…</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:10px;">
+      <div class="ptitle" style="margin-bottom:4px">▸ hybrid gauge</div>
+      <div class="gauge-wrap">
+        <div class="gauge-val" id="gauge-val" style="color:var(--green)">0.00</div>
+        <div style="font-size:7px;color:var(--tmut);margin-bottom:2px">hybrid anomaly score</div>
+      </div>
+      <div class="gauge-bar"><div class="gauge-fill" id="gauge-fill" style="width:0%"></div></div>
+      <div class="gauge-labels"><span>LOW</span><span>MED</span><span>HIGH</span></div>
+      <div class="ptitle" style="margin-top:8px;margin-bottom:4px">▸ enc distribution</div>
+      <div id="enc-dist"></div>
+    </div>
+  </div>
+
+  <!-- Side col -->
+  <div class="sidecol">
+    <div class="sidepanel">
+      <div class="ptitle">▸ threat level</div>
+      <div class="gauge-bar" style="margin:4px 0"><div class="gauge-fill" id="threat-fill" style="width:0%"></div></div>
+      <div class="gauge-labels"><span>LOW</span><span>MED</span><span>HIGH</span><span>CRIT</span></div>
+      <div style="font-family:var(--disp);font-size:11px;font-weight:700;margin-top:4px;letter-spacing:2px" id="threat-lbl">NOMINAL</div>
+    </div>
+    <div class="sidepanel">
+      <div class="ptitle">▸ protocols</div>
+      <div id="proto-tbl"></div>
+    </div>
+    <div class="sidepanel">
+      <div class="ptitle">▸ avg enc time</div>
+      <div style="font-size:9px;color:var(--tdim);margin-bottom:3px">Static AES-128</div>
+      <div style="font-family:var(--disp);font-size:14px;color:var(--blue)" id="avg-st">—</div>
+      <div style="font-size:7px;color:var(--tmut);margin-bottom:8px">ms per packet</div>
+      <div style="font-size:9px;color:var(--tdim);margin-bottom:3px">Adaptive AES</div>
+      <div style="font-family:var(--disp);font-size:14px;color:var(--purple)" id="avg-ad">—</div>
+      <div style="font-size:7px;color:var(--tmut)">ms per packet</div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2: Charts -->
+<div class="g2">
+  <div class="panel"><div class="ptitle">▸ traffic stream</div><canvas id="streamChart"></canvas></div>
+  <div class="panel"><div class="ptitle">▸ traffic mix</div><canvas id="pieChart"></canvas></div>
+  <div class="panel"><div class="ptitle">▸ enc level distribution</div><canvas id="encPieChart"></canvas></div>
+  <div class="panel"><div class="ptitle">▸ rolling attack rate</div><canvas id="rateChart"></canvas></div>
+</div>
+
+<!-- Row 3: Alert log + Packet feed -->
+<div class="g4">
+  <div class="panel">
+    <div class="ptitle">▸ alert log — hybrid score + encryption level</div>
+    <div id="alerts"><div style="color:var(--tmut);font-size:9px">// no threats detected</div></div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">▸ live packet feed — all three model scores</div>
+    <div class="pkt-feed" id="pkt-feed"></div>
+  </div>
+</div>
+
+<div id="conn">⬤ CONNECTING…</div>
+
+<script>
+const API='http://localhost:5000/api/stats';
+const G='#00ff41',R='#ff2233',A='#ffaa00',B='#00aaff',P='#aa44ff',T='#00ffcc';
+const GR='rgba(0,255,65,.06)',TX='rgba(0,102,20,.55)';
+
+Chart.defaults.color='#006614';
+Chart.defaults.font.family="'Share Tech Mono',monospace";
+Chart.defaults.font.size=8;
+
+const base=(ex={})=>({responsive:true,maintainAspectRatio:false,animation:{duration:400},
+  plugins:{legend:{display:false},tooltip:{enabled:false}},
+  scales:{x:{grid:{color:GR},ticks:{color:TX,maxTicksLimit:5}},
+          y:{grid:{color:GR},ticks:{color:TX,maxTicksLimit:4}}},...ex});
+
+const streamChart=new Chart(document.getElementById('streamChart').getContext('2d'),{
+  type:'bar',data:{labels:[],datasets:[{data:[],backgroundColor:[],borderWidth:0,barPercentage:.9}]},
+  options:{...base(),scales:{x:{display:false},y:{grid:{color:GR},ticks:{color:TX,maxTicksLimit:4}}}}});
+
+const pieChart=new Chart(document.getElementById('pieChart').getContext('2d'),{
+  type:'doughnut',data:{labels:['Normal','Attack'],datasets:[{data:[1,0],backgroundColor:[G,R],borderColor:'#000',borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},cutout:'65%',
+    plugins:{legend:{display:true,position:'bottom',labels:{color:'#00aa2a',font:{size:8},padding:5}},tooltip:{enabled:false}}}});
+
+const encPieChart=new Chart(document.getElementById('encPieChart').getContext('2d'),{
+  type:'doughnut',data:{labels:['AES-128','AES-192','AES-256'],datasets:[{data:[1,0,0],backgroundColor:[B,A,R],borderColor:'#000',borderWidth:2}]},
+  options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},cutout:'65%',
+    plugins:{legend:{display:true,position:'bottom',labels:{color:'#00aa2a',font:{size:8},padding:5}},tooltip:{enabled:false}}}});
+
+const rateChart=new Chart(document.getElementById('rateChart').getContext('2d'),{
+  type:'line',data:{labels:[],datasets:[
+    {data:[],borderColor:R,borderWidth:1.2,fill:true,backgroundColor:'rgba(255,34,51,.07)',pointRadius:0,tension:.4},
+    {data:[],borderColor:A,borderWidth:.6,borderDash:[4,3],pointRadius:0,fill:false}]},
+  options:{...base(),scales:{x:{display:false},y:{min:0,max:100,grid:{color:GR},ticks:{color:TX,maxTicksLimit:4}}}}});
+
+const scoreChart=new Chart(document.getElementById('scoreChart').getContext('2d'),{
+  type:'line',data:{labels:[],datasets:[
+    {data:[],borderColor:B,borderWidth:1,fill:false,pointRadius:0,tension:.3,label:'RF'},
+    {data:[],borderColor:A,borderWidth:1,fill:false,pointRadius:0,tension:.3,label:'SVM'},
+    {data:[],borderColor:P,borderWidth:1,fill:false,pointRadius:0,tension:.3,label:'K-Means'},
+    {data:[],borderColor:T,borderWidth:1.5,fill:false,pointRadius:0,tension:.3,label:'Hybrid'},
+  ]},
+  options:{...base(),
+    plugins:{legend:{display:true,labels:{color:'#00aa2a',font:{size:8},boxWidth:16,padding:8}},tooltip:{enabled:false}},
+    scales:{x:{display:false},y:{min:0,max:1,grid:{color:GR},ticks:{color:TX,maxTicksLimit:4}}}}});
+
+const encTimeChart=new Chart(document.getElementById('encTimeChart').getContext('2d'),{
+  type:'line',data:{labels:[],datasets:[
+    {data:[],borderColor:B,borderWidth:1,fill:false,pointRadius:0,tension:.3,label:'Static'},
+    {data:[],borderColor:P,borderWidth:1,fill:false,pointRadius:0,tension:.3,borderDash:[3,2],label:'Adaptive'},
+  ]},
+  options:{...base(),
+    plugins:{legend:{display:false},tooltip:{enabled:false}},
+    scales:{x:{display:false},y:{grid:{color:GR},ticks:{color:TX,maxTicksLimit:3}}}}});
+
+const PROTO={1:'ICMP',6:'TCP',17:'UDP',0:'OTHER'};
+const ECOL={'AES-128':B,'AES-192':A,'AES-256':R};
+const ECLASS={'AES-128':'b128','AES-192':'b192','AES-256':'b256'};
+
+function clk(){document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8);}
+setInterval(clk,1000);clk();
+
+function setAdaptive(level,score){
+  const lv=document.getElementById('adp-lvl');
+  const bd=document.getElementById('adp-badge');
+  lv.textContent=level;
+  lv.style.color=ECOL[level]||P;
+  bd.textContent=level;
+  bd.className='badge '+(ECLASS[level]||'b128');
+  document.getElementById('adp-score').textContent=score.toFixed(3);
+  ['128','192','256'].forEach(n=>{
+    const s=document.getElementById('seg'+n);
+    const on=level==='AES-'+n;
+    s.classList.toggle('on',on);
+  });
+  const gv=document.getElementById('gauge-val');
+  gv.textContent=score.toFixed(3);
+  gv.style.color=score<.3?G:score<.7?A:R;
+  document.getElementById('gauge-fill').style.width=(score*100)+'%';
+}
+
+async function update(){
+  try{
+    const r=await fetch(API);
+    if(!r.ok)throw new Error();
+    const d=await r.json();
+
+    document.getElementById('conn').textContent='⬤ CONNECTED';
+    document.getElementById('conn').className='';
+
+    document.getElementById('s-tot').textContent=d.total.toLocaleString();
+    document.getElementById('s-nor').textContent=d.normal.toLocaleString();
+    document.getElementById('s-atk').textContent=d.attack.toLocaleString();
+    document.getElementById('s-rate').textContent=d.rate+'%';
+    document.getElementById('s-acc').textContent=d.live_acc+'%';
+    document.getElementById('s-fpr').textContent=d.live_fpr+'%';
+    document.getElementById('s-rot').textContent=d.key_rotations;
+    document.getElementById('avg-st').textContent=d.avg_static_ms+'ms';
+    document.getElementById('avg-ad').textContent=d.avg_adaptive_ms+'ms';
+
+    // Threat
+    const tf=document.getElementById('threat-fill');
+    const tl=document.getElementById('threat-lbl');
+    tf.style.width=Math.min(d.rate*3,100)+'%';
+    if(d.rate<5){tl.textContent='NOMINAL';tl.style.color=G;}
+    else if(d.rate<15){tl.textContent='ELEVATED';tl.style.color=A;}
+    else if(d.rate<30){tl.textContent='HIGH';tl.style.color=A;}
+    else{tl.textContent='CRITICAL';tl.style.color=R;}
+
+    // Latest packet enc
+    const pkts=d.packets;
+    if(pkts.length>0){
+      const last=pkts[pkts.length-1];
+      document.getElementById('st-t').textContent=last.static_time||'—';
+      document.getElementById('adp-t').textContent=last.adaptive_time||'—';
+      setAdaptive(last.adaptive_enc||'AES-128', last.hybrid_score||0);
+    }
+
+    // Stream
+    streamChart.data.labels=pkts.map(p=>p.id);
+    streamChart.data.datasets[0].data=pkts.map(p=>p.len);
+    streamChart.data.datasets[0].backgroundColor=pkts.map(p=>p.label===1?'rgba(255,34,51,.85)':'rgba(0,255,65,.55)');
+    streamChart.update('none');
+
+    // Pie charts
+    pieChart.data.datasets[0].data=[d.normal,d.attack];
+    pieChart.update();
+    const ec=d.enc_counts;
+    encPieChart.data.datasets[0].data=[ec['AES-128']||0,ec['AES-192']||0,ec['AES-256']||0];
+    encPieChart.update();
+
+    // Rate
+    rateChart.data.labels=d.rolling.map((_,i)=>i);
+    rateChart.data.datasets[0].data=d.rolling;
+    rateChart.data.datasets[1].data=d.rolling.map(()=>50);
+    rateChart.update('none');
+
+    // Score chart (RF, SVM, K-Means, Hybrid)
+    const ids=pkts.map(p=>p.id);
+    scoreChart.data.labels=ids;
+    scoreChart.data.datasets[0].data=d.rf_scores;
+    scoreChart.data.datasets[1].data=d.svm_scores;
+    scoreChart.data.datasets[2].data=d.km_scores;
+    scoreChart.data.datasets[3].data=d.hybrid_scores;
+    scoreChart.update('none');
+
+    // Enc time chart
+    const eh=d.enc_history;
+    encTimeChart.data.labels=eh.map(e=>e.id);
+    encTimeChart.data.datasets[0].data=eh.map(e=>e.static);
+    encTimeChart.data.datasets[1].data=eh.map(e=>e.adaptive);
+    encTimeChart.update('none');
+
+
+    // Model performance table — hardcoded from thesis Table 14
+    // Do NOT use live mp values here: frame.time_epoch leakage inflates SVM to 100%
+    const rows=[
+      ['RF',      1.00,  0.000, 0.195, 'Supervised',   'b128'],
+      ['SVM',     0.94,  0.000, 2.315, 'Supervised',   'b192'],
+      ['K-Means', 0.89,  0.065, 0.102, 'Unsupervised', 'b256'],
+      ['Hybrid',  0.98,  0.010, '—',   'Ensemble',     'bhy'],
+    ];
+
+
+
+
+
+
+
+    document.getElementById('perf-table').innerHTML=rows.map(([n,acc,fpr,t,type,bc])=>`
+      <tr>
+        <td><span class="badge ${bc}">${n}</span></td>
+        <td style="color:var(--green)">${(acc*100).toFixed(1)}%<div class="acc-bar" style="width:${acc*100}%"></div></td>
+        <td style="color:var(--amber)">${(fpr*100).toFixed(1)}%</td>
+        <td style="color:var(--tdim)">${typeof t==='number'?t+'s':t}</td>
+        <td style="color:var(--tmut);font-size:7px">${type}</td>
+      </tr>`).join('');
+
+    // Enc distribution
+    const tot=(ec['AES-128']||0)+(ec['AES-192']||0)+(ec['AES-256']||0)||1;
+    document.getElementById('enc-dist').innerHTML=
+      [['AES-128',ec['AES-128']||0,B,'b128'],['AES-192',ec['AES-192']||0,A,'b192'],['AES-256',ec['AES-256']||0,R,'b256']]
+      .map(([l,c,col,bc])=>`<div class="edrow">
+        <span class="badge ${bc}">${l}</span>
+        <div style="flex:1;height:3px;margin:0 6px;background:var(--gdark)"><div style="height:100%;width:${Math.round(c/tot*100)}%;background:${col};transition:width .8s"></div></div>
+        <span style="color:${col};font-family:var(--disp);font-size:10px">${c}</span>
+      </div>`).join('');
+
+    // Protocol table
+    const pc=d.proto_counts;
+    const pt=Object.values(pc).reduce((a,b)=>a+b,0)||1;
+    document.getElementById('proto-tbl').innerHTML=
+      Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="prow">
+        <span class="pname">${PROTO[k]||'?'}</span>
+        <div class="pbar-w"><div style="height:100%;width:${Math.round(v/pt*100)}%;background:var(--green);transition:width .8s"></div></div>
+        <span class="pcnt">${v}</span></div>`).join('');
+
+    // Alerts
+    if(d.alerts.length>0){
+      document.getElementById('alerts').innerHTML=d.alerts.map(a=>`<div class="alert-item">
+        <span class="at">${a.time}</span>
+        <span class="atag">⚠ ATTACK</span>
+        <span class="aprob">H=${a.hybrid_score}</span>
+        <span class="aprob" style="color:var(--blue)">RF=${a.rf_prob}</span>
+        <span class="aenc ${ECLASS[a.enc_level]||'b128'}">${a.enc_level||'AES-128'}</span>
+        <span style="color:var(--tmut);font-size:8px">${a.enc_time||0}ms</span>
+      </div>`).join('');
+    }
+
+    // Packet feed
+    document.getElementById('pkt-feed').innerHTML=
+      [...pkts].reverse().slice(0,30).map(p=>`<div class="pkt ${p.label===1?'atk':''}">
+        ${p.label===1?'[ATK]':'[OK] '} ${p.time}
+        RF:<span style="color:${B}">${p.rf_prob}</span>
+        SV:<span style="color:${A}">${p.svm_prob}</span>
+        KM:<span style="color:${P}">${p.km_score}</span>
+        H:<span style="color:${T}">${p.hybrid_score}</span>
+        → <span class="badge ${ECLASS[p.adaptive_enc]||'b128'}">${p.adaptive_enc}</span>
+      </div>`).join('');
+
+  }catch(e){
+    document.getElementById('conn').textContent='⬤ DISCONNECTED — is server.py running?';
+    document.getElementById('conn').className='err';
+  }
+}
+update();
+setInterval(update,800);
+</script>
+</body>
+</html>
